@@ -1,0 +1,1600 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>bidetwriter: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/Kilemonn/flow/bidetwriter/bidetwriter.go (100.0%)</option>
+				
+				<option value="file1">github.com/Kilemonn/flow/config/apply.go (51.4%)</option>
+				
+				<option value="file2">github.com/Kilemonn/flow/config/config.go (85.9%)</option>
+				
+				<option value="file3">github.com/Kilemonn/flow/config/config_file.go (81.0%)</option>
+				
+				<option value="file4">github.com/Kilemonn/flow/config/config_ipc.go (75.0%)</option>
+				
+				<option value="file5">github.com/Kilemonn/flow/config/config_port.go (0.0%)</option>
+				
+				<option value="file6">github.com/Kilemonn/flow/config/config_socket.go (75.0%)</option>
+				
+				<option value="file7">github.com/Kilemonn/flow/file/sync_file_read_writer.go (82.6%)</option>
+				
+				<option value="file8">github.com/Kilemonn/flow/flow.go (0.0%)</option>
+				
+				<option value="file9">github.com/Kilemonn/flow/ipc/ipc-reader.go (86.4%)</option>
+				
+				<option value="file10">github.com/Kilemonn/flow/ipc/ipc-writer.go (100.0%)</option>
+				
+				<option value="file11">github.com/Kilemonn/flow/queuedreader/queuedreader.go (94.4%)</option>
+				
+				<option value="file12">github.com/Kilemonn/flow/serial/custom_port.go (0.0%)</option>
+				
+				<option value="file13">github.com/Kilemonn/flow/serial/port.go (0.0%)</option>
+				
+				<option value="file14">github.com/Kilemonn/flow/serial/serial.go (0.0%)</option>
+				
+				<option value="file15">github.com/Kilemonn/flow/socket/socket_reader.go (82.4%)</option>
+				
+				<option value="file16">github.com/Kilemonn/flow/socket/socket_writer.go (80.0%)</option>
+				
+				<option value="file17">github.com/Kilemonn/flow/socket/tcp_timeout_reader.go (93.5%)</option>
+				
+				<option value="file18">github.com/Kilemonn/flow/socket/udp_timeout_reader.go (100.0%)</option>
+				
+				<option value="file19">github.com/Kilemonn/flow/stdio/stdin_reader.go (100.0%)</option>
+				
+				<option value="file20">github.com/Kilemonn/flow/stdio/stdout_writer.go (100.0%)</option>
+				
+				<option value="file21">github.com/Kilemonn/flow/testutil/testutil.go (94.1%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package bidetwriter
+
+import (
+        "bufio"
+        "io"
+)
+
+// BidetWriter a writer that calls the provided Flushfunc() function after the io.Writer.Write() call.
+type BidetWriter struct {
+        Writer    io.Writer
+        FlushFunc func() error
+}
+
+func NewBidetWriter(w *bufio.Writer) BidetWriter <span class="cov8" title="1">{
+        return BidetWriter{
+                Writer:    w,
+                FlushFunc: w.Flush,
+        }
+}</span>
+
+func (bw BidetWriter) Close() error <span class="cov8" title="1">{
+        return bw.FlushFunc()
+}</span>
+
+func (bw BidetWriter) Write(b []byte) (n int, err error) <span class="cov8" title="1">{
+        n, err = bw.Writer.Write(b)
+        flushErr := bw.FlushFunc()
+        // Return the Write() error first before we return the underlying flush error
+        if err == nil </span><span class="cov8" title="1">{
+                err = flushErr
+        }</span>
+        <span class="cov8" title="1">return</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package config
+
+import (
+        "context"
+        "fmt"
+        "io"
+        "os"
+        "os/signal"
+        "syscall"
+        "time"
+
+        "gopkg.in/yaml.v3"
+)
+
+// Entry point to read in the provided file, resolve the connections, readers and writers and apply the configuration
+func ApplyConfigurationFromFile(filepath string) <span class="cov0" title="0">{
+        config, err := readConfig(filepath)
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Printf("Failed to apply configuration from filepath [%s]. Err: [%s].\n", filepath, err.Error())
+                return
+        }</span>
+
+        <span class="cov0" title="0">err = config.Initialise()
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Println(err.Error())
+                return
+        }</span>
+        <span class="cov0" title="0">defer config.Close()
+
+        signalCtx, signalStopFunc := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+        defer signalStopFunc()
+        ctx, cancelFunc := context.WithCancel(signalCtx)
+
+        // TODO: If we have stdin configured, we need to start another go routine that is grabbing content from stdin
+        go applyConfig(ctx, cancelFunc, config.Conns, config.Settings)
+        &lt;-ctx.Done()</span>
+}
+
+// Read and return a Config from the provided filepath
+func readConfig(filePath string) (Config, error) <span class="cov8" title="1">{
+        data, err := os.ReadFile(filePath)
+        if err != nil </span><span class="cov0" title="0">{
+                return Config{}, err
+        }</span>
+
+        <span class="cov8" title="1">var config Config
+        err = yaml.Unmarshal(data, &amp;config)
+
+        return config, err</span>
+}
+
+func applyConfig(ctx context.Context, cancelFunc context.CancelFunc, connections []Connection, settings ConfigSettings) <span class="cov8" title="1">{
+        // TODO: This needs to be smarter and understand the "flow" of information and call the correct reader and writers in the correct order
+        startTime := time.Now()
+        for </span><span class="cov8" title="1">{
+                for _, connection := range connections </span><span class="cov8" title="1">{
+                        written, err := io.Copy(connection.Writer, connection.Reader)
+                        if err != nil </span><span class="cov0" title="0">{
+                                // TODO: Add a debug flag to enable this
+                                fmt.Printf("Error occurred when copying content from reader [%s] to writer(s) [%s]. Error: [%s]\n", connection.ReaderId, connection.WriterIds, err.Error())
+                        }</span>
+
+                        <span class="cov8" title="1">if written &gt; 0 </span><span class="cov8" title="1">{
+                                fmt.Printf("Wrote [%d] bytes from reader [%s] to writer(s) [%s].\n", written, connection.ReaderId, connection.WriterIds)
+                                startTime = time.Now()
+                        }</span>
+                }
+
+                <span class="cov8" title="1">select </span>{
+                // This will only be detected if a OS signal is received
+                case &lt;-ctx.Done():<span class="cov0" title="0">
+                        return</span>
+                default:<span class="cov8" title="1">
+                        timeDifference := time.Since(startTime)
+                        if settings.Timeout &gt; 0 &amp;&amp; timeDifference.Seconds() &gt;= float64(settings.Timeout) </span><span class="cov8" title="1">{
+                                cancelFunc()
+                                return
+                        }</span>
+                }
+        }
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package config
+
+import (
+        "fmt"
+        "io"
+        "os"
+
+        "github.com/Kilemonn/flow/stdio"
+        "gopkg.in/yaml.v3"
+)
+
+const (
+        StdIn  string = "stdin"
+        StdOut string = "stdout"
+)
+
+type Config struct {
+        Connections []ConfigConnection
+        Nodes       ConfigNodes
+        Settings    ConfigSettings
+
+        models  map[string]ConfigModel    `json:"-"`
+        readers map[string]io.ReadCloser  `json:"-"`
+        writers map[string]io.WriteCloser `json:"-"`
+        Conns   []Connection              `json:"-"`
+}
+
+type ConfigNodes struct {
+        Ports   []ConfigPort
+        Files   []ConfigFile
+        Sockets []ConfigSocket
+        Ipcs    []ConfigIPC
+}
+
+type Connection struct {
+        Reader    io.Reader
+        ReaderId  string
+        Writer    io.Writer
+        WriterIds []string
+}
+
+type ConfigConnection struct {
+        ReaderID string
+        WriterID string
+}
+
+// An interface that all Config* objects will implement.
+type ConfigModel interface {
+        // GetID returns the ID of the model
+        GetID() string
+        // Validate will perform any validation on behalf of the object, or any pre-setup that is required
+        Validate() error
+        // Reader will get a reader for the underlying configuration
+        Reader() (io.ReadCloser, error)
+        // Writer will get a writer for the underlying configuration
+        Writer() (io.WriteCloser, error)
+}
+
+func (c *Config) Initialise() error <span class="cov8" title="1">{
+        err := c.validate()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">err = c.combineToReadersAndWriters()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov8" title="1">c.createConnections()
+
+        return nil</span>
+}
+
+// Write the provided Config to the provided filepath
+func (c Config) writeConfig(filePath string) error <span class="cov8" title="1">{
+        yamlData, err := yaml.Marshal(&amp;c)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">f, err := os.Create(filePath)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov8" title="1">defer f.Close()
+
+        _, err = io.Writer.Write(f, yamlData)
+        return err</span>
+}
+
+func (c *Config) validate() error <span class="cov8" title="1">{
+        // TODO: Add checks to make sure there is no loops, OR any nodes that are not connected (have no connection)?
+        err := c.componentIDsAreUnique()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">for _, model := range c.models </span><span class="cov8" title="1">{
+                err = model.Validate()
+                if err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func isInvalidID(id string) bool <span class="cov8" title="1">{
+        return id == StdIn || id == StdOut
+}</span>
+
+// Check that the IDs of files and ports are unique and also do not clash with stdin or stdout
+func (c *Config) componentIDsAreUnique() error <span class="cov8" title="1">{
+        c.models = make(map[string]ConfigModel)
+        nodes := c.Nodes
+
+        for _, port := range nodes.Ports </span><span class="cov8" title="1">{
+                if _, exists := c.models[port.ID]; isInvalidID(port.ID) || exists </span><span class="cov8" title="1">{
+                        return fmt.Errorf("found port with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", port.ID, StdIn, StdOut)
+                }</span> else<span class="cov8" title="1"> {
+                        c.models[port.ID] = &amp;port
+                }</span>
+        }
+
+        <span class="cov8" title="1">for _, file := range nodes.Files </span><span class="cov8" title="1">{
+                if _, exists := c.models[file.ID]; isInvalidID(file.ID) || exists </span><span class="cov8" title="1">{
+                        return fmt.Errorf("found file with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", file.ID, StdIn, StdOut)
+                }</span> else<span class="cov8" title="1"> {
+                        c.models[file.ID] = file
+                }</span>
+        }
+
+        <span class="cov8" title="1">for _, socket := range nodes.Sockets </span><span class="cov8" title="1">{
+                if _, exists := c.models[socket.ID]; isInvalidID(socket.ID) || exists </span><span class="cov0" title="0">{
+                        return fmt.Errorf("found socket with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", socket.ID, StdIn, StdOut)
+                }</span> else<span class="cov8" title="1"> {
+                        c.models[socket.ID] = socket
+                }</span>
+        }
+
+        <span class="cov8" title="1">for _, ipc := range nodes.Ipcs </span><span class="cov8" title="1">{
+                if _, exists := c.models[ipc.ID]; isInvalidID(ipc.ID) || exists </span><span class="cov0" title="0">{
+                        return fmt.Errorf("found ipc with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", ipc.ID, StdIn, StdOut)
+                }</span> else<span class="cov8" title="1"> {
+                        c.models[ipc.ID] = ipc
+                }</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+// Load all configured readers and writers and load them into the returned map with "id" -&gt; [io.ReadCloser] / [io.WriteCloser] as appropriate.
+// StdIn and StdOut are also initialised and returned in these maps.
+func (c *Config) combineToReadersAndWriters() error <span class="cov8" title="1">{
+        c.readers = make(map[string]io.ReadCloser)
+        stdIn, _ := stdio.CreateStdInReader()
+        c.readers[StdIn] = stdIn
+
+        c.writers = make(map[string]io.WriteCloser)
+        stdOut, _ := stdio.CreateStdOutWriter()
+        c.writers[StdOut] = stdOut
+
+        // Firstly iterate over and ONLY initialise the READER (listening) sockets, since if we connect to ourself we need to make sure
+        // the reader is listening first before the writer connects to us (for TCP). See below for the second loop.
+        // This is the same for IPC channels.
+        for _, connection := range c.Connections </span><span class="cov8" title="1">{
+                rID := connection.ReaderID
+
+                if _, exists := c.readers[rID]; !exists </span><span class="cov8" title="1">{
+                        if model, ok := c.models[rID]; ok </span><span class="cov8" title="1">{
+                                r, err := model.Reader()
+                                if err != nil </span><span class="cov0" title="0">{
+                                        return err
+                                }</span>
+                                <span class="cov8" title="1">c.readers[rID] = r</span>
+                        }
+                }
+        }
+
+        // Move the socket writer init and IPC init to a second loop:
+        <span class="cov8" title="1">for _, connection := range c.Connections </span><span class="cov8" title="1">{
+                wID := connection.WriterID
+
+                if _, exists := c.writers[wID]; !exists </span><span class="cov8" title="1">{
+                        if model, ok := c.models[wID]; ok </span><span class="cov8" title="1">{
+                                w, err := model.Writer()
+                                if err != nil </span><span class="cov0" title="0">{
+                                        return err
+                                }</span>
+                                <span class="cov8" title="1">c.writers[wID] = w</span>
+                        }
+                }
+        }
+
+        // -1 from reader and writer count since stdin and stdout are always registered
+        <span class="cov8" title="1">fmt.Printf("Configured [%d] writers, [%d] readers and [%d] connections.\n", len(c.writers)-1, len(c.readers)-1, len(c.Connections))
+        return nil</span>
+}
+
+// Create the connection objects which contains the [io.ReadCloser] and its [io.WriteCloser].
+// This will look up and resolve multiple writers per reader, and bundle them in a [io.MultiWriter].
+func (c *Config) createConnections() <span class="cov8" title="1">{
+        convertedReaders := make(map[string]bool)
+        c.Conns = make([]Connection, 0)
+        for _, conf := range c.Connections </span><span class="cov8" title="1">{
+                if _, exists := convertedReaders[conf.ReaderID]; !exists </span><span class="cov8" title="1">{
+                        writer, writerIds := c.getWritersForReaderId(conf.ReaderID)
+                        convertedReaders[conf.ReaderID] = true
+
+                        if writer != nil </span><span class="cov8" title="1">{
+                                c.Conns = append(c.Conns, Connection{
+                                        Reader:    c.readers[conf.ReaderID],
+                                        ReaderId:  conf.ReaderID,
+                                        Writer:    writer,
+                                        WriterIds: writerIds,
+                                })
+                        }</span> else<span class="cov0" title="0"> {
+                                fmt.Printf("Resolved no matching writers for reader with id [%s]", conf.ReaderID)
+                        }</span>
+                }
+        }
+}
+
+// Get all the [io.WriteCloser] that has the provided [string] as its registered [io.ReadCloser]. If only a single [io.WriteCloser] is resolved it will
+// be returned, otherwise if there are multiple they will be wrapped in an [io.MultiWriter].
+func (c Config) getWritersForReaderId(readerId string) (io.Writer, []string) <span class="cov8" title="1">{
+        w := []io.Writer{}
+        writerNames := []string{}
+        for _, conf := range c.Connections </span><span class="cov8" title="1">{
+                if conf.ReaderID == readerId </span><span class="cov8" title="1">{
+                        w = append(w, c.writers[conf.WriterID])
+                        writerNames = append(writerNames, conf.WriterID)
+                }</span>
+        }
+
+        <span class="cov8" title="1">if len(w) == 0 </span><span class="cov0" title="0">{
+                return nil, writerNames
+        }</span> else<span class="cov8" title="1"> if len(w) == 1 </span><span class="cov8" title="1">{
+                return w[0], writerNames
+        }</span> else<span class="cov8" title="1"> {
+                return io.MultiWriter(w...), writerNames
+        }</span>
+}
+
+// Close all provided reader and writers
+// Only the "first" occurring error will be returned, writers are closed first.
+func (c Config) Close() error <span class="cov8" title="1">{
+        var err error
+        for _, w := range c.writers </span><span class="cov8" title="1">{
+                e := w.Close()
+                if e != nil &amp;&amp; err == nil </span><span class="cov0" title="0">{
+                        err = e
+                }</span>
+        }
+
+        <span class="cov8" title="1">for _, r := range c.readers </span><span class="cov8" title="1">{
+                e := r.Close()
+                if e != nil &amp;&amp; err == nil </span><span class="cov0" title="0">{
+                        err = e
+                }</span>
+        }
+
+        <span class="cov8" title="1">return err</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package config
+
+import (
+        "bufio"
+        "errors"
+        "fmt"
+        "io"
+        "os"
+
+        "github.com/Kilemonn/flow/bidetwriter"
+        "github.com/Kilemonn/flow/file"
+)
+
+type ConfigFile struct {
+        ID   string
+        Path string
+        // Determines whether this file is in truncate mode or append mode. By default this is false
+        // meaning it is in append mode.
+        Trunc bool
+
+        file *file.SyncFileReadWriter
+}
+
+// [ConfigModel.GetID]
+func (c ConfigFile) GetID() string <span class="cov0" title="0">{
+        return c.ID
+}</span>
+
+// [ConfigModel.Validate]
+func (c ConfigFile) Validate() error <span class="cov8" title="1">{
+        // TODO: Should we fail on input files that don't exist?
+        if _, err := os.Stat(c.Path); errors.Is(err, os.ErrNotExist) </span><span class="cov8" title="1">{
+                file, err := os.Create(c.Path)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to create file with ID [%s] and path [%s] with error %s", c.ID, c.Path, err.Error())
+                }</span>
+                <span class="cov8" title="1">file.Close()</span>
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+// [ConfigModel.Reader]
+func (c ConfigFile) Reader() (io.ReadCloser, error) <span class="cov8" title="1">{
+        err := c.initialiseFile()
+        return c.file, err
+}</span>
+
+// [ConfigModel.Writer]
+func (c ConfigFile) Writer() (io.WriteCloser, error) <span class="cov8" title="1">{
+        err := c.initialiseFile()
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">return bidetwriter.NewBidetWriter(bufio.NewWriter(c.file)), nil</span>
+}
+
+func (c *ConfigFile) initialiseFile() error <span class="cov8" title="1">{
+        if c.file == nil </span><span class="cov8" title="1">{
+                mode := os.O_CREATE | os.O_RDWR
+                if c.Trunc </span><span class="cov8" title="1">{
+                        mode |= os.O_TRUNC
+                }</span>
+                <span class="cov8" title="1">temp, err := file.NewSynchronisedFileReadWriter(c.Path, mode)
+                c.file = &amp;temp
+                return err</span>
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package config
+
+import (
+        "io"
+
+        "github.com/Kilemonn/flow/ipc"
+)
+
+type ConfigIPC struct {
+        ID      string
+        Channel string
+}
+
+// [ConfigModel.GetID]
+func (c ConfigIPC) GetID() string <span class="cov0" title="0">{
+        return c.ID
+}</span>
+
+// [ConfigModel.Validate]
+func (c ConfigIPC) Validate() error <span class="cov8" title="1">{
+        return nil
+}</span>
+
+// [ConfigModel.Reader]
+func (c ConfigIPC) Reader() (io.ReadCloser, error) <span class="cov8" title="1">{
+        return ipc.NewIPCReader(c.Channel)
+}</span>
+
+// [ConfigModel.Writer]
+func (c ConfigIPC) Writer() (io.WriteCloser, error) <span class="cov8" title="1">{
+        return ipc.NewIPCWriter(c.Channel)
+}</span>
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package config
+
+import (
+        "fmt"
+        "io"
+        "slices"
+        "time"
+
+        "github.com/Kilemonn/flow/serial"
+        goSerial "go.bug.st/serial"
+)
+
+type ConfigPort struct {
+        ID      string
+        Channel string
+        Mode    goSerial.Mode
+        // The resolved and connected port, in a scenario where we call validate
+        Port        *serial.CustomPort `json:"-"`
+        ReadTimeout int
+}
+
+// [ConfigModel.GetID]
+func (c ConfigPort) GetID() string <span class="cov0" title="0">{
+        return c.ID
+}</span>
+
+// [ConfigModel.Validate]
+func (c ConfigPort) Validate() error <span class="cov0" title="0">{
+        ports := serial.GetSerialPorts()
+        if !slices.Contains(ports, c.Channel) </span><span class="cov0" title="0">{
+                return fmt.Errorf("no port with name [%s] is available/connected", c.Channel)
+        }</span>
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (c *ConfigPort) Open() error <span class="cov0" title="0">{
+        port, err := serial.OpenSerialConnection(c.Channel, c.Mode)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to open connection to port with comm [%s] and ID [%s] with error: [%s]", c.Channel, c.ID, err.Error())
+        }</span>
+
+        <span class="cov0" title="0">if c.ReadTimeout &gt; 0 </span><span class="cov0" title="0">{
+                err = port.SetReadTimeout(time.Millisecond * time.Duration(c.ReadTimeout))
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to set timeout on serial port connection with comm [%s] and ID [%s] with error: [%s]", c.Channel, c.ID, err.Error())
+                }</span>
+        }
+
+        <span class="cov0" title="0">customPort := serial.NewCustomPort(port)
+        c.Port = &amp;customPort
+        return nil</span>
+}
+
+// [ConfigModel.Reader]
+func (c *ConfigPort) Reader() (io.ReadCloser, error) <span class="cov0" title="0">{
+        if c.Port == nil </span><span class="cov0" title="0">{
+                err := c.Open()
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+        }
+        <span class="cov0" title="0">return *c.Port, nil</span>
+}
+
+// [ConfigModel.Writer]
+func (c *ConfigPort) Writer() (io.WriteCloser, error) <span class="cov0" title="0">{
+        if c.Port == nil </span><span class="cov0" title="0">{
+                err := c.Open()
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+        }
+        <span class="cov0" title="0">return *c.Port, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package config
+
+import (
+        "io"
+
+        "github.com/Kilemonn/flow/socket"
+)
+
+type ConfigSocket struct {
+        ID       string
+        Protocol string
+        Port     uint16
+        Address  string
+}
+
+// [ConfigModel.GetID]
+func (c ConfigSocket) GetID() string <span class="cov0" title="0">{
+        return c.ID
+}</span>
+
+// [ConfigModel.Validate]
+func (c ConfigSocket) Validate() error <span class="cov8" title="1">{
+        return nil
+}</span>
+
+// [ConfigModel.Reader]
+func (c ConfigSocket) Reader() (io.ReadCloser, error) <span class="cov8" title="1">{
+        return socket.CreateSocketReader(c.Protocol, c.Address, c.Port)
+}</span>
+
+// [ConfigModel.Writer]
+func (c ConfigSocket) Writer() (io.WriteCloser, error) <span class="cov8" title="1">{
+        return socket.CreateSocketWriter(c.Protocol, c.Address, c.Port)
+}</span>
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package file
+
+import (
+        "io"
+        "io/fs"
+        "os"
+        "sync"
+)
+
+type SyncFileReadWriter struct {
+        file  *os.File
+        mutex sync.Mutex
+}
+
+// NewSynchronisedFileReadWriter create a new SyncFileReadWriter.
+// Do not pass os.O_APPEND as a flag, it is not required.
+func NewSynchronisedFileReadWriter(filepath string, flags int) (SyncFileReadWriter, error) <span class="cov8" title="1">{
+        file, err := os.OpenFile(filepath, flags, fs.ModeType)
+        if err != nil </span><span class="cov0" title="0">{
+                return SyncFileReadWriter{}, err
+        }</span>
+
+        // Move to the start of the file to make sure the reading pointer is ready
+        <span class="cov8" title="1">_, err = file.Seek(0, io.SeekStart)
+        if err != nil </span><span class="cov0" title="0">{
+                return SyncFileReadWriter{}, err
+        }</span>
+
+        <span class="cov8" title="1">return SyncFileReadWriter{
+                file: file,
+        }, nil</span>
+}
+
+// [io.Reader]
+func (rw *SyncFileReadWriter) Read(b []byte) (int, error) <span class="cov8" title="1">{
+        rw.mutex.Lock()
+        defer rw.mutex.Unlock()
+
+        return rw.file.Read(b)
+}</span>
+
+// [io.Writer]
+// Moves the file pointer to the end, performs the read, then returns it back to its prior position ready to Read
+func (rw *SyncFileReadWriter) Write(b []byte) (int, error) <span class="cov8" title="1">{
+        rw.mutex.Lock()
+        defer rw.mutex.Unlock()
+
+        // Get current position
+        currentPos, err := rw.file.Seek(0, io.SeekCurrent)
+        if err != nil </span><span class="cov0" title="0">{
+                return 0, err
+        }</span>
+
+        // Move to the end to perform the write
+        <span class="cov8" title="1">_, err = rw.file.Seek(0, io.SeekEnd)
+        if err != nil </span><span class="cov0" title="0">{
+                return 0, err
+        }</span>
+
+        // Return back to previous position after write
+        <span class="cov8" title="1">defer rw.file.Seek(currentPos, io.SeekStart)
+
+        return rw.file.Write(b)</span>
+}
+
+// [io.Closer]
+func (rw *SyncFileReadWriter) Close() error <span class="cov8" title="1">{
+        rw.mutex.Lock()
+        defer rw.mutex.Unlock()
+
+        return rw.file.Close()
+}</span>
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package main
+
+import (
+        "flag"
+        "fmt"
+        "os"
+
+        "github.com/Kilemonn/flow/config"
+        "github.com/Kilemonn/flow/serial"
+)
+
+const (
+        APPLICATION_VERSION = "1.0.0"
+        MENU_OPTION_HELP    = "help"
+
+        MENU_OPTION_SERIAL    = "serial"
+        MENU_OPTION_SERIAL_LS = "serialls"
+
+        MENU_OPTION_CONFIG_APPLY = "config-apply"
+)
+
+func main() <span class="cov0" title="0">{
+        var (
+                comFlag        string
+                baudFlag       uint
+                parityFlag     string
+                dataSizeFlag   uint
+                twoStopBitFlag bool
+
+                configFilePath string
+        )
+
+        flag.StringVar(&amp;comFlag, "com", "", "com serial name")
+        flag.UintVar(&amp;baudFlag, "baud", 0, "baud rate")
+        flag.StringVar(&amp;parityFlag, "parity", "", "parity bit")
+        flag.UintVar(&amp;dataSizeFlag, "data-size", 0, "data size")
+        flag.BoolVar(&amp;twoStopBitFlag, "two-stop-bits", false, "two stop bit")
+
+        flag.StringVar(&amp;configFilePath, "f", "", "configuration file path")
+        flag.Parse()
+
+        if len(os.Args) &lt;= 1 || len(flag.Args()) == 0 </span><span class="cov0" title="0">{
+                printHelp()
+                return
+        }</span>
+
+        <span class="cov0" title="0">switch flag.Args()[0] </span>{
+        case MENU_OPTION_HELP:<span class="cov0" title="0">
+                printHelp()</span>
+        case MENU_OPTION_SERIAL:<span class="cov0" title="0">
+                serial.StartSerial(comFlag, baudFlag, parityFlag, dataSizeFlag, twoStopBitFlag)</span>
+        case MENU_OPTION_SERIAL_LS:<span class="cov0" title="0">
+                serial.SerialList()</span>
+        case MENU_OPTION_CONFIG_APPLY:<span class="cov0" title="0">
+                config.ApplyConfigurationFromFile(configFilePath)</span>
+        default:<span class="cov0" title="0">
+                printHelp()</span>
+        }
+}
+
+func printHelp() <span class="cov0" title="0">{
+        fmt.Printf("flow - cli v%s.\n", APPLICATION_VERSION)
+        fmt.Printf("%s -f &lt;file configuration path&gt; - Create and apply the connection forwarding between reader and writers defined in the config file.\n", MENU_OPTION_CONFIG_APPLY)
+        fmt.Printf("%s -com &lt;COM0 or /dev/tty/USB0&gt; -baud &lt;baud rate&gt; -parity &lt;Even / Odd&gt; -data-size &lt;default is 8&gt; -two-stop-bits &lt;true is 2, false is 1 (default)&gt; - Create a serial connection with device.\n", MENU_OPTION_SERIAL)
+        fmt.Printf("%s - List connected serial devices.\n", MENU_OPTION_SERIAL_LS)
+}</span>
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">package ipc
+
+import (
+        "io"
+        "time"
+
+        "github.com/Kilemonn/flow/queuedreader"
+        ipcClient "github.com/Kilemonn/go-ipc/client"
+        ipcServer "github.com/Kilemonn/go-ipc/server"
+)
+
+const (
+        IPCReadDeadline = 10 * time.Millisecond
+)
+
+type IPCReader struct {
+        server  ipcServer.IPCServer
+        clients []ipcClient.IPCClient
+}
+
+func (r IPCReader) Close() (err error) <span class="cov8" title="1">{
+        for _, c := range r.clients </span><span class="cov8" title="1">{
+                e := c.Close()
+                if e != nil &amp;&amp; err == nil </span><span class="cov0" title="0">{
+                        err = e
+                }</span>
+        }
+
+        <span class="cov8" title="1">e := r.server.Close()
+        if e != nil &amp;&amp; err == nil </span><span class="cov0" title="0">{
+                err = e
+        }</span>
+        <span class="cov8" title="1">return err</span>
+}
+
+// Get the amount of active connections
+func (r IPCReader) connectionCount() int <span class="cov8" title="1">{
+        return len(r.clients)
+}</span>
+
+// Check if any incoming connections are pending to be accepted.
+// This is naturally blocking, so there is a deadline set for [IPCReadDeadline]
+// before this function returns with no accepted connections.
+func (r *IPCReader) acceptWaitingConnections() <span class="cov8" title="1">{
+        for </span><span class="cov8" title="1">{
+                client, err := r.server.Accept(IPCReadDeadline)
+                if err != nil </span><span class="cov8" title="1">{
+                        return
+                }</span>
+                <span class="cov8" title="1">client.ReadTimeout = IPCReadDeadline
+                r.clients = append(r.clients, client)</span>
+        }
+}
+
+func (r *IPCReader) Read(b []byte) (n int, err error) <span class="cov8" title="1">{
+        r.acceptWaitingConnections()
+
+        q := queuedreader.NewQueuedReader(r.clients)
+        return q.Read(b)
+}</span>
+
+func NewIPCReader(ipcChannelName string) (io.ReadCloser, error) <span class="cov8" title="1">{
+        server, err := ipcServer.NewIPCServer(ipcChannelName, &amp;ipcServer.IPCServerConfig{Override: true})
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;IPCReader{server: *server}, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package ipc
+
+import (
+        "io"
+
+        ipcClient "github.com/Kilemonn/go-ipc/client"
+)
+
+func NewIPCWriter(ipcChannelName string) (io.WriteCloser, error) <span class="cov8" title="1">{
+        return ipcClient.NewIPCClient(ipcChannelName)
+}</span>
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">package queuedreader
+
+import (
+        "errors"
+        "io"
+        "net"
+)
+
+// An error handler function that receives the index of the reader when the error occurred and the read object itself
+type ErrorHandlerFunc[R io.Reader] func(int, R)
+
+// A reader that sequentially attempts to read from the list of [io.Reader], similar to the [io.MultiReader].
+// A Pre-read handler function, on EOF handler and on timeout handler function can be provided which will be called
+// accordingly.
+// Note, that when an EOF or timeout occurs, the reader will attempt to read from the next [io.Reader] until a
+// result is returned OR another error occurs (not EOF or timeout).
+type QueuedReader[R io.Reader] struct {
+        readers []R
+
+        preReadFunc   func(R)
+        onEOFFunc     ErrorHandlerFunc[R]
+        onTimeoutFunc ErrorHandlerFunc[R]
+}
+
+// NewQueuedReader creates a new [QueuedReader] from the provided slice of [io.Reader]s.
+func NewQueuedReader[R io.Reader](readers []R) QueuedReader[R] <span class="cov8" title="1">{
+        return QueuedReader[R]{
+                readers: readers,
+
+                preReadFunc:   nil,
+                onEOFFunc:     nil,
+                onTimeoutFunc: nil,
+        }
+}</span>
+
+// SetEOFHandlerFunc sets the function called when EOF occurs (note that this will not stop the read in loop)
+func (q *QueuedReader[R]) SetEOFHandlerFunc(handler ErrorHandlerFunc[R]) <span class="cov8" title="1">{
+        q.onEOFFunc = handler
+}</span>
+
+// SetTimeoutHandlerFunc sets the function called when a timeout occurs (note that this will not stop the
+// read in loop)
+func (q *QueuedReader[R]) SetTimeoutHandlerFunc(handler ErrorHandlerFunc[R]) <span class="cov8" title="1">{
+        q.onTimeoutFunc = handler
+}</span>
+
+// SetPreReadHandlerFunc sets the function called before a read attempt (for network connections you can set
+// deadline configuration or other things here)
+func (q *QueuedReader[R]) SetPreReadHandlerFunc(handler func(R)) <span class="cov8" title="1">{
+        q.preReadFunc = handler
+}</span>
+
+// Read will iterate over the stored [io.Reader]s and return the first that performs a successful read (without EOF),
+// or on the first non-EOF and non-Timeout error, or [io.EOF] will be returned if all [io.Reader]s timeout or return
+// [io.EOF].
+func (q QueuedReader[R]) Read(b []byte) (int, error) <span class="cov8" title="1">{
+        for i, r := range q.readers </span><span class="cov8" title="1">{
+                if q.preReadFunc != nil </span><span class="cov8" title="1">{
+                        q.preReadFunc(r)
+                }</span>
+                <span class="cov8" title="1">n, err := r.Read(b)
+
+                if err != nil </span><span class="cov8" title="1">{
+                        if e, ok := err.(net.Error); ok &amp;&amp; e.Timeout() </span><span class="cov8" title="1">{
+                                // Call handler and continue to next reader
+                                if q.onTimeoutFunc != nil </span><span class="cov8" title="1">{
+                                        q.onTimeoutFunc(i, r)
+                                }</span>
+                        } else<span class="cov8" title="1"> if errors.Is(err, io.EOF) </span><span class="cov8" title="1">{
+                                // EOF occurs when the remote closes the connection OR when there is no data to be read (depending on the reader)
+                                // Call handler and continue to next reader
+                                if q.onEOFFunc != nil </span><span class="cov8" title="1">{
+                                        q.onEOFFunc(i, r)
+                                }</span>
+                        } else<span class="cov0" title="0"> {
+                                // On other errors, make sure we return immediately to the caller
+                                return n, err
+                        }</span>
+                } else<span class="cov8" title="1"> {
+                        // If there is no error, return the read number of bytes to the caller
+                        return n, err
+                }</span>
+        }
+        <span class="cov8" title="1">return 0, io.EOF</span>
+}
+</pre>
+		
+		<pre class="file" id="file12" style="display: none">package serial
+
+import (
+        "io"
+
+        goSerial "go.bug.st/serial"
+)
+
+// Wraps the [goSerial.Port] because its Read() function does not return EOF on timeout. This causes problems with [io.Copy]
+// when this is used as a reader, since no error is returned it will hang.
+// https://github.com/bugst/go-serial/issues/141
+type CustomPort struct {
+        Port goSerial.Port
+}
+
+func NewCustomPort(port goSerial.Port) CustomPort <span class="cov0" title="0">{
+        return CustomPort{
+                Port: port,
+        }
+}</span>
+
+// [io.Reader.Read]
+func (p CustomPort) Read(b []byte) (n int, err error) <span class="cov0" title="0">{
+        n, err = p.Port.Read(b)
+
+        // TODO: The library should fix this, https://github.com/bugst/go-serial/issues/141
+        if n == 0 &amp;&amp; err == nil </span><span class="cov0" title="0">{
+                return 0, io.EOF
+        }</span>
+        <span class="cov0" title="0">return n, err</span>
+}
+
+// [io.Writer.Write]
+func (p CustomPort) Write(b []byte) (int, error) <span class="cov0" title="0">{
+        return p.Port.Write(b)
+}</span>
+
+// [io.Closer.Close]
+func (p CustomPort) Close() error <span class="cov0" title="0">{
+        return p.Port.Close()
+}</span>
+</pre>
+		
+		<pre class="file" id="file13" style="display: none">package serial
+
+import (
+        "fmt"
+        "io"
+        "slices"
+
+        goSerial "go.bug.st/serial"
+)
+
+func CreatePort(channel string, mode goSerial.Mode) (io.ReadWriteCloser, error) <span class="cov0" title="0">{
+        return CreateReadWriter(channel, mode)
+}</span>
+
+func CreateReadWriter(portName string, mode goSerial.Mode) (io.ReadWriteCloser, error) <span class="cov0" title="0">{
+        ports := GetSerialPorts()
+        if !slices.Contains(ports, portName) </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to find port with name [%s]", portName)
+        }</span>
+
+        <span class="cov0" title="0">port, err := OpenSerialConnection(portName, mode)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">return port, err</span>
+
+}
+</pre>
+		
+		<pre class="file" id="file14" style="display: none">package serial
+
+import (
+        "errors"
+        "fmt"
+        "io"
+        "strings"
+        "time"
+
+        "github.com/Kilemonn/flow/stdio"
+        goSerial "go.bug.st/serial"
+)
+
+const (
+        POLLING_DELAY_MS = "100"
+)
+
+func parseParity(parity string) goSerial.Parity <span class="cov0" title="0">{
+        parityVal := goSerial.NoParity
+        if strings.ToLower(parity) == "even" </span><span class="cov0" title="0">{
+                parityVal = goSerial.EvenParity
+        }</span> else<span class="cov0" title="0"> if strings.ToLower(parity) == "odd" </span><span class="cov0" title="0">{
+                parityVal = goSerial.OddParity
+        }</span>
+
+        <span class="cov0" title="0">return parityVal</span>
+}
+
+func parseStopBits(stopBits bool) goSerial.StopBits <span class="cov0" title="0">{
+        stopBitsVal := goSerial.OneStopBit
+        if stopBits </span><span class="cov0" title="0">{
+                stopBitsVal = goSerial.TwoStopBits
+        }</span>
+
+        <span class="cov0" title="0">return stopBitsVal</span>
+}
+
+func parseSerialSettings(baud uint, parity string, dataLen uint, stopBits bool) (goSerial.Mode, error) <span class="cov0" title="0">{
+        if dataLen == 0 </span><span class="cov0" title="0">{
+                return goSerial.Mode{}, errors.New("data length must be set and greater than 0")
+        }</span> else<span class="cov0" title="0"> if strings.ToLower(parity) != "even" &amp;&amp; strings.ToLower(parity) != "odd" &amp;&amp; len(parity) != 0 </span><span class="cov0" title="0">{
+                return goSerial.Mode{}, errors.New("parity must be 'even' or 'odd'")
+        }</span> else<span class="cov0" title="0"> if baud == 0 </span><span class="cov0" title="0">{
+                return goSerial.Mode{}, errors.New("baud rate must be set and greater than 0")
+        }</span>
+
+        <span class="cov0" title="0">mode := goSerial.Mode{
+                BaudRate: int(baud),
+                Parity:   parseParity(parity),
+                DataBits: int(dataLen),
+                StopBits: parseStopBits(stopBits),
+        }
+
+        return mode, nil</span>
+}
+
+func OpenSerialConnection(com string, mode goSerial.Mode) (goSerial.Port, error) <span class="cov0" title="0">{
+        return goSerial.Open(com, &amp;mode)
+}</span>
+
+func GetSerialPorts() []string <span class="cov0" title="0">{
+        ports, err := goSerial.GetPortsList()
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Printf("Failed to retrieve ports list. Error: [%s]", err.Error())
+                return []string{}
+        }</span>
+
+        <span class="cov0" title="0">if len(ports) == 0 </span><span class="cov0" title="0">{
+                fmt.Printf("No serial ports connected.")
+                return []string{}
+        }</span>
+
+        <span class="cov0" title="0">return ports</span>
+}
+
+func printSerialPorts() <span class="cov0" title="0">{
+        for _, port := range GetSerialPorts() </span><span class="cov0" title="0">{
+                fmt.Printf("%v\n", port)
+        }</span>
+}
+
+func rxPrintThread(port goSerial.Port, writer io.Writer, newLine bool) error <span class="cov0" title="0">{
+        buffer := make([]byte, 100)
+        counter := 0
+        if newLine </span><span class="cov0" title="0">{
+                for </span><span class="cov0" title="0">{
+                        _, err := port.Read(buffer)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+                        <span class="cov0" title="0">counter = counter + 1
+                        // fmt.Printf("Refresh%v = Received %v\n", counter, string(buffer))
+                        writer.Write(buffer)</span>
+                }
+        } else<span class="cov0" title="0"> {
+                for </span><span class="cov0" title="0">{
+                        _, err := port.Read(buffer)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+                        <span class="cov0" title="0">counter = counter + 1
+                        // fmt.Printf("Refresh%v = Received %v\n", counter, string(buffer))
+                        writer.Write(buffer)</span>
+                }
+        }
+
+}
+
+func SerialList() <span class="cov0" title="0">{
+        printSerialPorts()
+}</span>
+
+func StartSerial(com string, baud uint, parity string, dataLen uint, stopBits bool) <span class="cov0" title="0">{
+        mode, err := parseSerialSettings(baud, parity, dataLen, stopBits)
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Printf("Failed to parse serial settings. Error: [%s]", err.Error())
+                return
+        }</span>
+
+        <span class="cov0" title="0">port, err := OpenSerialConnection(com, mode)
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Printf("Failed to open serial connection. Error: [%s]", err.Error())
+                return
+        }</span>
+
+        <span class="cov0" title="0">reader, _ := stdio.CreateStdInReader()
+        bytes, err := io.ReadAll(reader)
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Printf("Failed to read in all data from provided input stream. Error: [%s]", err.Error())
+                return
+        }</span>
+
+        // this needs to be fixed just testing things out
+        <span class="cov0" title="0">writer, _ := stdio.CreateStdOutWriter()
+        go rxPrintThread(port, writer, false)
+        time.Sleep(1 * time.Second)
+
+        // "ACDEF\n\r"
+        n, err := port.Write(bytes)
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Printf("Failed to write bytes to port [%s]. Error [%s].\n", com, err.Error())
+                return
+        }</span>
+        <span class="cov0" title="0">fmt.Printf("Sent %d bytes\n", n)
+        time.Sleep(2 * time.Second)</span>
+}
+</pre>
+		
+		<pre class="file" id="file15" style="display: none">package socket
+
+import (
+        "fmt"
+        "io"
+        "net"
+        "net/netip"
+        "strings"
+        "time"
+)
+
+const (
+        SocketReadDeadline = 10 * time.Millisecond
+)
+
+func CreateSocketReader(protocol string, addr string, port uint16) (io.ReadCloser, error) <span class="cov8" title="1">{
+        if strings.ToLower(protocol) == "tcp" </span><span class="cov8" title="1">{
+                return NewTCPSocketReader(addr, port)
+        }</span> else<span class="cov8" title="1"> if strings.ToLower(protocol) == "udp" </span><span class="cov8" title="1">{
+                return NewUDPSocketReader(addr, port)
+        }</span> else<span class="cov0" title="0"> {
+                return nil, fmt.Errorf("invalid protocol provided [%s]", protocol)
+        }</span>
+}
+
+func NewUDPSocketReader(addr string, port uint16) (io.ReadCloser, error) <span class="cov8" title="1">{
+        address, err := netip.ParseAddr(addr)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">udpAddr := net.UDPAddrFromAddrPort(netip.AddrPortFrom(address, port))
+        conn, err := net.ListenUDP("udp", udpAddr)
+        return UDPTimeoutReader{Conn: conn}, err</span>
+}
+
+func NewTCPSocketReader(addr string, port uint16) (io.ReadCloser, error) <span class="cov8" title="1">{
+        address, err := netip.ParseAddr(addr)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">tcpAddr := net.TCPAddrFromAddrPort(netip.AddrPortFrom(address, port))
+        listener, err := net.ListenTCP("tcp", tcpAddr)
+        return &amp;TCPTimeoutReader{Listener: listener}, err</span>
+}
+</pre>
+		
+		<pre class="file" id="file16" style="display: none">package socket
+
+import (
+        "fmt"
+        "io"
+        "net"
+        "net/netip"
+        "strings"
+)
+
+func CreateSocketWriter(protocol string, addr string, port uint16) (io.WriteCloser, error) <span class="cov8" title="1">{
+        if strings.ToLower(protocol) == "tcp" </span><span class="cov8" title="1">{
+                return NewTCPSocketWriter(addr, port)
+        }</span> else<span class="cov8" title="1"> if strings.ToLower(protocol) == "udp" </span><span class="cov8" title="1">{
+                return NewUDPSocketWriter(addr, port)
+        }</span> else<span class="cov0" title="0"> {
+                return nil, fmt.Errorf("invalid protocol provided [%s]", protocol)
+        }</span>
+}
+
+func NewUDPSocketWriter(addr string, port uint16) (io.WriteCloser, error) <span class="cov8" title="1">{
+        address, err := netip.ParseAddr(addr)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">udpAddr := net.UDPAddrFromAddrPort(netip.AddrPortFrom(address, port))
+        return net.DialUDP("udp", nil, udpAddr)</span>
+}
+
+func NewTCPSocketWriter(addr string, port uint16) (io.WriteCloser, error) <span class="cov8" title="1">{
+        address, err := netip.ParseAddr(addr)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">tcpAddr := net.TCPAddrFromAddrPort(netip.AddrPortFrom(address, port))
+        return net.DialTCP("tcp", nil, tcpAddr)</span>
+}
+</pre>
+		
+		<pre class="file" id="file17" style="display: none">package socket
+
+import (
+        "net"
+        "slices"
+        "time"
+
+        "github.com/Kilemonn/flow/queuedreader"
+)
+
+type TCPTimeoutReader struct {
+        Listener *net.TCPListener
+        Conns    []*net.TCPConn
+        indicies []int
+}
+
+// Close all connections then the listener. Only the first occurring error will be returned.
+func (r TCPTimeoutReader) Close() error <span class="cov8" title="1">{
+        var err error
+        for _, c := range r.Conns </span><span class="cov8" title="1">{
+                e := c.Close()
+                if e != nil &amp;&amp; err == nil </span><span class="cov0" title="0">{
+                        err = e
+                }</span>
+        }
+
+        <span class="cov8" title="1">e := r.Listener.Close()
+        if e != nil &amp;&amp; err == nil </span><span class="cov0" title="0">{
+                err = e
+        }</span>
+
+        <span class="cov8" title="1">return err</span>
+}
+
+// Get the amount of active connections
+func (r *TCPTimeoutReader) connectionCount() int <span class="cov8" title="1">{
+        return len(r.Conns)
+}</span>
+
+// Check if any incoming connections are pending to be accepted.
+// This is naturally blocking, so there is a deadline set for [ScoketReadDeadline]
+// before this function returns with no accepted connections.
+func (r *TCPTimeoutReader) acceptWaitingConnections() <span class="cov8" title="1">{
+        for </span><span class="cov8" title="1">{
+                r.Listener.SetDeadline(time.Now().Add(SocketReadDeadline))
+                conn, err := r.Listener.AcceptTCP()
+                if err != nil </span><span class="cov8" title="1">{
+                        // We got an error and it IS a timeout so leave without error
+                        if e, ok := err.(net.Error); ok &amp;&amp; e.Timeout() </span><span class="cov8" title="1">{
+                                return
+                        }</span>
+                }
+
+                <span class="cov8" title="1">r.Conns = append(r.Conns, conn)</span>
+        }
+}
+
+// Removes connections from the connections list that have been marked for removal.
+func (r *TCPTimeoutReader) removeClosedConnections() <span class="cov8" title="1">{
+        if len(r.indicies) == 0 </span><span class="cov8" title="1">{
+                return
+        }</span>
+
+        <span class="cov8" title="1">slices.Sort(r.indicies)
+        // Sort and then reverse iterate so we don't change any of the indicies of further forward elements when we remove them
+        for _, i := range slices.Backward(r.indicies) </span><span class="cov8" title="1">{
+                r.Conns = append(r.Conns[:i], r.Conns[i+1:]...)
+        }</span>
+        <span class="cov8" title="1">r.indicies = []int(nil)</span>
+}
+
+// Firstly calls [acceptWaitingConnections].
+// Then wraps the read with a deadline to timeout the Read attempt if there is no incoming data.
+// Timeout used is [SocketReadDeadline].
+// Removes any connections that have been closed.
+func (r *TCPTimeoutReader) Read(b []byte) (n int, err error) <span class="cov8" title="1">{
+        // Firstly we need to accept any connections and add them to our connection list
+        r.acceptWaitingConnections()
+        defer r.removeClosedConnections()
+
+        q := queuedreader.NewQueuedReader(r.Conns)
+        q.SetPreReadHandlerFunc(func(conn *net.TCPConn) </span><span class="cov8" title="1">{
+                conn.SetReadDeadline(time.Now().Add(SocketReadDeadline))
+        }</span>)
+        // EOF occurs when the remote closes the connection OR when there is no data to be read (depending on the reader)
+        <span class="cov8" title="1">q.SetEOFHandlerFunc(func(i int, conn *net.TCPConn) </span><span class="cov8" title="1">{
+                r.indicies = append(r.indicies, i)
+        }</span>)
+
+        <span class="cov8" title="1">return q.Read(b)</span>
+}
+</pre>
+		
+		<pre class="file" id="file18" style="display: none">package socket
+
+import (
+        "io"
+        "net"
+        "time"
+)
+
+type UDPTimeoutReader struct {
+        Conn *net.UDPConn
+}
+
+func (r UDPTimeoutReader) Close() error <span class="cov8" title="1">{
+        return r.Conn.Close()
+}</span>
+
+// Wraps the read with a deadline to timeout the Read attempt if there is no incoming data.
+// Timeout used is [SocketReadDeadline].
+func (r UDPTimeoutReader) Read(b []byte) (n int, err error) <span class="cov8" title="1">{
+        r.Conn.SetReadDeadline(time.Now().Add(SocketReadDeadline))
+        n, err = r.Conn.Read(b)
+        if err != nil </span><span class="cov8" title="1">{
+                // We got an error and it IS a timeout so leave without error
+                if e, ok := err.(net.Error); ok &amp;&amp; e.Timeout() </span><span class="cov8" title="1">{
+                        // Return EOF here so the call from io.Copy doesn't permenantly loop
+                        return n, io.EOF
+                }</span>
+        }
+        <span class="cov8" title="1">return</span>
+}
+</pre>
+		
+		<pre class="file" id="file19" style="display: none">package stdio
+
+import (
+        "io"
+        "os"
+)
+
+func CreateStdInReader() (io.ReadCloser, error) <span class="cov8" title="1">{
+        return os.Stdin, nil
+}</span>
+</pre>
+		
+		<pre class="file" id="file20" style="display: none">package stdio
+
+import (
+        "bufio"
+        "io"
+        "os"
+
+        "github.com/Kilemonn/flow/bidetwriter"
+)
+
+func CreateStdOutWriter() (io.WriteCloser, error) <span class="cov8" title="1">{
+        return bidetwriter.NewBidetWriter(bufio.NewWriter(os.Stdout)), nil
+}</span>
+</pre>
+		
+		<pre class="file" id="file21" style="display: none">package testutil
+
+import (
+        "net"
+        "os"
+        "testing"
+        "time"
+
+        "github.com/stretchr/testify/require"
+)
+
+// WithTempFile helper function to create a temp file before calling a method that accepts the temp file name
+// the temp file is removed after this function finishes
+func WithTempFile(t *testing.T, testFunc func(string)) <span class="cov8" title="1">{
+        temp, err := os.CreateTemp("", "*")
+        require.NoError(t, err)
+        defer os.Remove(temp.Name())
+
+        testFunc(temp.Name())
+}</span>
+
+// CaptureStdout captures and returns an os.File that contains all content written to stdout during the provided test function
+// stdout is returned to normal after this function
+func CaptureStdout(t *testing.T, testFunc func()) *os.File <span class="cov8" title="1">{
+        reader, writer, err := os.Pipe()
+        require.NoError(t, err)
+        defer writer.Close()
+
+        // Revert stdout after the end of this function
+        defer func(v *os.File) </span><span class="cov8" title="1">{ os.Stdout = v }</span>(os.Stdout)
+        <span class="cov8" title="1">os.Stdout = writer
+
+        testFunc()
+
+        return reader</span>
+}
+
+// WithBytesInStdIn pre-load stdin with the provided bytes before running the provided test
+// reverts std in after the test is complete
+func WithBytesInStdIn(t *testing.T, bytes []byte, testFunc func()) <span class="cov8" title="1">{
+        reader, writer, err := os.Pipe()
+        require.NoError(t, err)
+
+        n, err := writer.Write(bytes)
+        require.NoError(t, err)
+        require.Equal(t, len(bytes), n)
+        writer.Close()
+
+        // Revert stdin after the end of this function
+        defer func(v *os.File) </span><span class="cov8" title="1">{ os.Stdin = v }</span>(os.Stdin)
+        <span class="cov8" title="1">os.Stdin = reader
+
+        testFunc()</span>
+}
+
+// TakesAtleast asserts that the provided func thats atleast the provided duration or longer to complete
+func TakesAtleast(t *testing.T, duration time.Duration, testFunc func()) <span class="cov8" title="1">{
+        start := time.Now()
+
+        testFunc()
+
+        diff := time.Since(start)
+        require.GreaterOrEqual(t, diff, duration)
+}</span>
+
+func GetUDPPort(conn *net.UDPConn) uint16 <span class="cov8" title="1">{
+        if conn != nil </span><span class="cov8" title="1">{
+                if addr, ok := conn.LocalAddr().(*net.UDPAddr); ok </span><span class="cov8" title="1">{
+                        return addr.AddrPort().Port()
+                }</span>
+        }
+
+        <span class="cov0" title="0">return 0</span>
+}
+
+func GetTCPPort(conn *net.TCPListener) uint16 <span class="cov8" title="1">{
+        if conn != nil </span><span class="cov8" title="1">{
+                if addr, ok := conn.Addr().(*net.TCPAddr); ok </span><span class="cov8" title="1">{
+                        return addr.AddrPort().Port()
+                }</span>
+        }
+
+        <span class="cov0" title="0">return 0</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
