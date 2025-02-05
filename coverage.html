@@ -57,17 +57,17 @@
 				
 				<option value="file0">github.com/Kilemonn/flow/bidetwriter/bidetwriter.go (100.0%)</option>
 				
-				<option value="file1">github.com/Kilemonn/flow/config/apply.go (51.4%)</option>
+				<option value="file1">github.com/Kilemonn/flow/config/apply.go (88.6%)</option>
 				
-				<option value="file2">github.com/Kilemonn/flow/config/config.go (85.9%)</option>
+				<option value="file2">github.com/Kilemonn/flow/config/config.go (86.9%)</option>
 				
-				<option value="file3">github.com/Kilemonn/flow/config/config_file.go (81.0%)</option>
+				<option value="file3">github.com/Kilemonn/flow/config/config_file.go (85.7%)</option>
 				
-				<option value="file4">github.com/Kilemonn/flow/config/config_ipc.go (75.0%)</option>
+				<option value="file4">github.com/Kilemonn/flow/config/config_ipc.go (100.0%)</option>
 				
-				<option value="file5">github.com/Kilemonn/flow/config/config_port.go (0.0%)</option>
+				<option value="file5">github.com/Kilemonn/flow/config/config_port.go (4.0%)</option>
 				
-				<option value="file6">github.com/Kilemonn/flow/config/config_socket.go (75.0%)</option>
+				<option value="file6">github.com/Kilemonn/flow/config/config_socket.go (100.0%)</option>
 				
 				<option value="file7">github.com/Kilemonn/flow/file/sync_file_read_writer.go (82.6%)</option>
 				
@@ -85,9 +85,9 @@
 				
 				<option value="file14">github.com/Kilemonn/flow/serial/serial.go (0.0%)</option>
 				
-				<option value="file15">github.com/Kilemonn/flow/socket/socket_reader.go (82.4%)</option>
+				<option value="file15">github.com/Kilemonn/flow/socket/socket_reader.go (100.0%)</option>
 				
-				<option value="file16">github.com/Kilemonn/flow/socket/socket_writer.go (80.0%)</option>
+				<option value="file16">github.com/Kilemonn/flow/socket/socket_writer.go (100.0%)</option>
 				
 				<option value="file17">github.com/Kilemonn/flow/socket/tcp_timeout_reader.go (93.5%)</option>
 				
@@ -116,24 +116,32 @@
 import (
         "bufio"
         "io"
+        "os"
 )
 
 // BidetWriter a writer that calls the provided Flushfunc() function after the io.Writer.Write() call.
 type BidetWriter struct {
-        Writer    io.Writer
-        FlushFunc func() error
+        writeCloser io.Closer
+        Writer      io.Writer
+        FlushFunc   func() error
 }
 
-func NewBidetWriter(w *bufio.Writer) BidetWriter <span class="cov8" title="1">{
+// Takes a write closer and will close the file if Close() is called.
+func NewBidetWriter(w io.WriteCloser) BidetWriter <span class="cov8" title="1">{
+        bufWriter := bufio.NewWriter(w)
         return BidetWriter{
-                Writer:    w,
-                FlushFunc: w.Flush,
+                writeCloser: w,
+                Writer:      bufWriter,
+                FlushFunc:   bufWriter.Flush,
         }
 }</span>
 
 func (bw BidetWriter) Close() error <span class="cov8" title="1">{
-        return bw.FlushFunc()
-}</span>
+        if bw.writeCloser != os.Stdout </span><span class="cov8" title="1">{
+                return bw.writeCloser.Close()
+        }</span>
+        <span class="cov8" title="1">return nil</span>
+}
 
 func (bw BidetWriter) Write(b []byte) (n int, err error) <span class="cov8" title="1">{
         n, err = bw.Writer.Write(b)
@@ -161,19 +169,19 @@ import (
 )
 
 // Entry point to read in the provided file, resolve the connections, readers and writers and apply the configuration
-func ApplyConfigurationFromFile(filepath string) <span class="cov0" title="0">{
+func ApplyConfigurationFromFile(filepath string) <span class="cov8" title="1">{
         config, err := readConfig(filepath)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 fmt.Printf("Failed to apply configuration from filepath [%s]. Err: [%s].\n", filepath, err.Error())
                 return
         }</span>
 
-        <span class="cov0" title="0">err = config.Initialise()
+        <span class="cov8" title="1">err = config.Initialise()
         if err != nil </span><span class="cov0" title="0">{
                 fmt.Println(err.Error())
                 return
         }</span>
-        <span class="cov0" title="0">defer config.Close()
+        <span class="cov8" title="1">defer config.Close()
 
         signalCtx, signalStopFunc := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
         defer signalStopFunc()
@@ -187,7 +195,7 @@ func ApplyConfigurationFromFile(filepath string) <span class="cov0" title="0">{
 // Read and return a Config from the provided filepath
 func readConfig(filePath string) (Config, error) <span class="cov8" title="1">{
         data, err := os.ReadFile(filePath)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return Config{}, err
         }</span>
 
@@ -346,34 +354,34 @@ func (c *Config) componentIDsAreUnique() error <span class="cov8" title="1">{
         nodes := c.Nodes
 
         for _, port := range nodes.Ports </span><span class="cov8" title="1">{
-                if _, exists := c.models[port.ID]; isInvalidID(port.ID) || exists </span><span class="cov8" title="1">{
-                        return fmt.Errorf("found port with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", port.ID, StdIn, StdOut)
+                if _, exists := c.models[port.GetID()]; isInvalidID(port.GetID()) || exists </span><span class="cov8" title="1">{
+                        return fmt.Errorf("found port with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", port.GetID(), StdIn, StdOut)
                 }</span> else<span class="cov8" title="1"> {
-                        c.models[port.ID] = &amp;port
+                        c.models[port.GetID()] = &amp;port
                 }</span>
         }
 
         <span class="cov8" title="1">for _, file := range nodes.Files </span><span class="cov8" title="1">{
-                if _, exists := c.models[file.ID]; isInvalidID(file.ID) || exists </span><span class="cov8" title="1">{
-                        return fmt.Errorf("found file with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", file.ID, StdIn, StdOut)
+                if _, exists := c.models[file.GetID()]; isInvalidID(file.GetID()) || exists </span><span class="cov8" title="1">{
+                        return fmt.Errorf("found file with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", file.GetID(), StdIn, StdOut)
                 }</span> else<span class="cov8" title="1"> {
-                        c.models[file.ID] = file
+                        c.models[file.GetID()] = file
                 }</span>
         }
 
         <span class="cov8" title="1">for _, socket := range nodes.Sockets </span><span class="cov8" title="1">{
-                if _, exists := c.models[socket.ID]; isInvalidID(socket.ID) || exists </span><span class="cov0" title="0">{
-                        return fmt.Errorf("found socket with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", socket.ID, StdIn, StdOut)
+                if _, exists := c.models[socket.GetID()]; isInvalidID(socket.GetID()) || exists </span><span class="cov0" title="0">{
+                        return fmt.Errorf("found socket with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", socket.GetID(), StdIn, StdOut)
                 }</span> else<span class="cov8" title="1"> {
-                        c.models[socket.ID] = socket
+                        c.models[socket.GetID()] = socket
                 }</span>
         }
 
         <span class="cov8" title="1">for _, ipc := range nodes.Ipcs </span><span class="cov8" title="1">{
-                if _, exists := c.models[ipc.ID]; isInvalidID(ipc.ID) || exists </span><span class="cov0" title="0">{
-                        return fmt.Errorf("found ipc with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", ipc.ID, StdIn, StdOut)
+                if _, exists := c.models[ipc.GetID()]; isInvalidID(ipc.GetID()) || exists </span><span class="cov0" title="0">{
+                        return fmt.Errorf("found ipc with a duplicate ID [%s] defined or is overriding \"%s\" or \"%s\"", ipc.GetID(), StdIn, StdOut)
                 }</span> else<span class="cov8" title="1"> {
-                        c.models[ipc.ID] = ipc
+                        c.models[ipc.GetID()] = ipc
                 }</span>
         }
 
@@ -486,7 +494,7 @@ func (c Config) Close() error <span class="cov8" title="1">{
 
         <span class="cov8" title="1">for _, r := range c.readers </span><span class="cov8" title="1">{
                 e := r.Close()
-                if e != nil &amp;&amp; err == nil </span><span class="cov0" title="0">{
+                if e != nil &amp;&amp; err == nil </span><span class="cov8" title="1">{
                         err = e
                 }</span>
         }
@@ -498,7 +506,6 @@ func (c Config) Close() error <span class="cov8" title="1">{
 		<pre class="file" id="file3" style="display: none">package config
 
 import (
-        "bufio"
         "errors"
         "fmt"
         "io"
@@ -519,7 +526,7 @@ type ConfigFile struct {
 }
 
 // [ConfigModel.GetID]
-func (c ConfigFile) GetID() string <span class="cov0" title="0">{
+func (c ConfigFile) GetID() string <span class="cov8" title="1">{
         return c.ID
 }</span>
 
@@ -529,7 +536,7 @@ func (c ConfigFile) Validate() error <span class="cov8" title="1">{
         if _, err := os.Stat(c.Path); errors.Is(err, os.ErrNotExist) </span><span class="cov8" title="1">{
                 file, err := os.Create(c.Path)
                 if err != nil </span><span class="cov0" title="0">{
-                        return fmt.Errorf("failed to create file with ID [%s] and path [%s] with error %s", c.ID, c.Path, err.Error())
+                        return fmt.Errorf("failed to create file with ID [%s] and path [%s] with error %s", c.GetID(), c.Path, err.Error())
                 }</span>
                 <span class="cov8" title="1">file.Close()</span>
         }
@@ -548,7 +555,7 @@ func (c ConfigFile) Writer() (io.WriteCloser, error) <span class="cov8" title="1
         if err != nil </span><span class="cov0" title="0">{
                 return nil, err
         }</span>
-        <span class="cov8" title="1">return bidetwriter.NewBidetWriter(bufio.NewWriter(c.file)), nil</span>
+        <span class="cov8" title="1">return bidetwriter.NewBidetWriter(c.file), nil</span>
 }
 
 func (c *ConfigFile) initialiseFile() error <span class="cov8" title="1">{
@@ -579,7 +586,7 @@ type ConfigIPC struct {
 }
 
 // [ConfigModel.GetID]
-func (c ConfigIPC) GetID() string <span class="cov0" title="0">{
+func (c ConfigIPC) GetID() string <span class="cov8" title="1">{
         return c.ID
 }</span>
 
@@ -621,7 +628,7 @@ type ConfigPort struct {
 }
 
 // [ConfigModel.GetID]
-func (c ConfigPort) GetID() string <span class="cov0" title="0">{
+func (c ConfigPort) GetID() string <span class="cov8" title="1">{
         return c.ID
 }</span>
 
@@ -637,13 +644,13 @@ func (c ConfigPort) Validate() error <span class="cov0" title="0">{
 func (c *ConfigPort) Open() error <span class="cov0" title="0">{
         port, err := serial.OpenSerialConnection(c.Channel, c.Mode)
         if err != nil </span><span class="cov0" title="0">{
-                return fmt.Errorf("failed to open connection to port with comm [%s] and ID [%s] with error: [%s]", c.Channel, c.ID, err.Error())
+                return fmt.Errorf("failed to open connection to port with comm [%s] and ID [%s] with error: [%s]", c.Channel, c.GetID(), err.Error())
         }</span>
 
         <span class="cov0" title="0">if c.ReadTimeout &gt; 0 </span><span class="cov0" title="0">{
                 err = port.SetReadTimeout(time.Millisecond * time.Duration(c.ReadTimeout))
                 if err != nil </span><span class="cov0" title="0">{
-                        return fmt.Errorf("failed to set timeout on serial port connection with comm [%s] and ID [%s] with error: [%s]", c.Channel, c.ID, err.Error())
+                        return fmt.Errorf("failed to set timeout on serial port connection with comm [%s] and ID [%s] with error: [%s]", c.Channel, c.GetID(), err.Error())
                 }</span>
         }
 
@@ -691,7 +698,7 @@ type ConfigSocket struct {
 }
 
 // [ConfigModel.GetID]
-func (c ConfigSocket) GetID() string <span class="cov0" title="0">{
+func (c ConfigSocket) GetID() string <span class="cov8" title="1">{
         return c.ID
 }</span>
 
@@ -1265,14 +1272,14 @@ func CreateSocketReader(protocol string, addr string, port uint16) (io.ReadClose
                 return NewTCPSocketReader(addr, port)
         }</span> else<span class="cov8" title="1"> if strings.ToLower(protocol) == "udp" </span><span class="cov8" title="1">{
                 return NewUDPSocketReader(addr, port)
-        }</span> else<span class="cov0" title="0"> {
+        }</span> else<span class="cov8" title="1"> {
                 return nil, fmt.Errorf("invalid protocol provided [%s]", protocol)
         }</span>
 }
 
 func NewUDPSocketReader(addr string, port uint16) (io.ReadCloser, error) <span class="cov8" title="1">{
         address, err := netip.ParseAddr(addr)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, err
         }</span>
         <span class="cov8" title="1">udpAddr := net.UDPAddrFromAddrPort(netip.AddrPortFrom(address, port))
@@ -1282,7 +1289,7 @@ func NewUDPSocketReader(addr string, port uint16) (io.ReadCloser, error) <span c
 
 func NewTCPSocketReader(addr string, port uint16) (io.ReadCloser, error) <span class="cov8" title="1">{
         address, err := netip.ParseAddr(addr)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, err
         }</span>
         <span class="cov8" title="1">tcpAddr := net.TCPAddrFromAddrPort(netip.AddrPortFrom(address, port))
@@ -1306,14 +1313,14 @@ func CreateSocketWriter(protocol string, addr string, port uint16) (io.WriteClos
                 return NewTCPSocketWriter(addr, port)
         }</span> else<span class="cov8" title="1"> if strings.ToLower(protocol) == "udp" </span><span class="cov8" title="1">{
                 return NewUDPSocketWriter(addr, port)
-        }</span> else<span class="cov0" title="0"> {
+        }</span> else<span class="cov8" title="1"> {
                 return nil, fmt.Errorf("invalid protocol provided [%s]", protocol)
         }</span>
 }
 
 func NewUDPSocketWriter(addr string, port uint16) (io.WriteCloser, error) <span class="cov8" title="1">{
         address, err := netip.ParseAddr(addr)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, err
         }</span>
         <span class="cov8" title="1">udpAddr := net.UDPAddrFromAddrPort(netip.AddrPortFrom(address, port))
@@ -1322,7 +1329,7 @@ func NewUDPSocketWriter(addr string, port uint16) (io.WriteCloser, error) <span 
 
 func NewTCPSocketWriter(addr string, port uint16) (io.WriteCloser, error) <span class="cov8" title="1">{
         address, err := netip.ParseAddr(addr)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, err
         }</span>
         <span class="cov8" title="1">tcpAddr := net.TCPAddrFromAddrPort(netip.AddrPortFrom(address, port))
@@ -1470,7 +1477,6 @@ func CreateStdInReader() (io.ReadCloser, error) <span class="cov8" title="1">{
 		<pre class="file" id="file20" style="display: none">package stdio
 
 import (
-        "bufio"
         "io"
         "os"
 
@@ -1478,7 +1484,7 @@ import (
 )
 
 func CreateStdOutWriter() (io.WriteCloser, error) <span class="cov8" title="1">{
-        return bidetwriter.NewBidetWriter(bufio.NewWriter(os.Stdout)), nil
+        return bidetwriter.NewBidetWriter(os.Stdout), nil
 }</span>
 </pre>
 		
