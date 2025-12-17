@@ -69,33 +69,33 @@
 				
 				<option value="file6">github.com/Kilemonn/flow/config/config_socket.go (100.0%)</option>
 				
-				<option value="file7">github.com/Kilemonn/flow/file/sync_file_read_writer.go (82.6%)</option>
+				<option value="file7">github.com/Kilemonn/flow/flow.go (0.0%)</option>
 				
-				<option value="file8">github.com/Kilemonn/flow/flow.go (0.0%)</option>
+				<option value="file8">github.com/Kilemonn/flow/ipc/ipc-reader.go (86.4%)</option>
 				
-				<option value="file9">github.com/Kilemonn/flow/ipc/ipc-reader.go (86.4%)</option>
+				<option value="file9">github.com/Kilemonn/flow/ipc/ipc-writer.go (100.0%)</option>
 				
-				<option value="file10">github.com/Kilemonn/flow/ipc/ipc-writer.go (100.0%)</option>
+				<option value="file10">github.com/Kilemonn/flow/queuedreader/queuedreader.go (94.4%)</option>
 				
-				<option value="file11">github.com/Kilemonn/flow/queuedreader/queuedreader.go (94.4%)</option>
+				<option value="file11">github.com/Kilemonn/flow/serial/custom_port.go (0.0%)</option>
 				
-				<option value="file12">github.com/Kilemonn/flow/serial/custom_port.go (0.0%)</option>
+				<option value="file12">github.com/Kilemonn/flow/serial/port.go (0.0%)</option>
 				
-				<option value="file13">github.com/Kilemonn/flow/serial/port.go (0.0%)</option>
+				<option value="file13">github.com/Kilemonn/flow/serial/serial.go (0.0%)</option>
 				
-				<option value="file14">github.com/Kilemonn/flow/serial/serial.go (0.0%)</option>
+				<option value="file14">github.com/Kilemonn/flow/socket/socket_reader.go (100.0%)</option>
 				
-				<option value="file15">github.com/Kilemonn/flow/socket/socket_reader.go (100.0%)</option>
+				<option value="file15">github.com/Kilemonn/flow/socket/socket_writer.go (100.0%)</option>
 				
-				<option value="file16">github.com/Kilemonn/flow/socket/socket_writer.go (100.0%)</option>
+				<option value="file16">github.com/Kilemonn/flow/socket/tcp_timeout_reader.go (93.5%)</option>
 				
-				<option value="file17">github.com/Kilemonn/flow/socket/tcp_timeout_reader.go (93.5%)</option>
+				<option value="file17">github.com/Kilemonn/flow/socket/udp_timeout_reader.go (100.0%)</option>
 				
-				<option value="file18">github.com/Kilemonn/flow/socket/udp_timeout_reader.go (100.0%)</option>
+				<option value="file18">github.com/Kilemonn/flow/stdio/stdin_reader.go (100.0%)</option>
 				
-				<option value="file19">github.com/Kilemonn/flow/stdio/stdin_reader.go (100.0%)</option>
+				<option value="file19">github.com/Kilemonn/flow/stdio/stdout_writer.go (100.0%)</option>
 				
-				<option value="file20">github.com/Kilemonn/flow/stdio/stdout_writer.go (100.0%)</option>
+				<option value="file20">github.com/Kilemonn/flow/sync_file_read_writer/sync_file_read_writer.go (82.6%)</option>
 				
 				<option value="file21">github.com/Kilemonn/flow/testutil/testutil.go (94.1%)</option>
 				
@@ -512,7 +512,7 @@ import (
         "os"
 
         "github.com/Kilemonn/flow/bidetwriter"
-        "github.com/Kilemonn/flow/file"
+        "github.com/Kilemonn/flow/sync_file_read_writer"
 )
 
 type ConfigFile struct {
@@ -522,7 +522,7 @@ type ConfigFile struct {
         // meaning it is in append mode.
         Trunc bool
 
-        file *file.SyncFileReadWriter
+        file *sync_file_read_writer.SyncFileReadWriter
 }
 
 // [ConfigModel.GetID]
@@ -564,7 +564,7 @@ func (c *ConfigFile) initialiseFile() error <span class="cov8" title="1">{
                 if c.Trunc </span><span class="cov8" title="1">{
                         mode |= os.O_TRUNC
                 }</span>
-                <span class="cov8" title="1">temp, err := file.NewSynchronisedFileReadWriter(c.Path, mode)
+                <span class="cov8" title="1">temp, err := sync_file_read_writer.NewSynchronisedFileReadWriter(c.Path, mode)
                 c.file = &amp;temp
                 return err</span>
         }
@@ -718,81 +718,7 @@ func (c ConfigSocket) Writer() (io.WriteCloser, error) <span class="cov8" title=
 }</span>
 </pre>
 		
-		<pre class="file" id="file7" style="display: none">package file
-
-import (
-        "io"
-        "io/fs"
-        "os"
-        "sync"
-)
-
-type SyncFileReadWriter struct {
-        file  *os.File
-        mutex sync.Mutex
-}
-
-// NewSynchronisedFileReadWriter create a new SyncFileReadWriter.
-// Do not pass os.O_APPEND as a flag, it is not required.
-func NewSynchronisedFileReadWriter(filepath string, flags int) (SyncFileReadWriter, error) <span class="cov8" title="1">{
-        file, err := os.OpenFile(filepath, flags, fs.ModeType)
-        if err != nil </span><span class="cov0" title="0">{
-                return SyncFileReadWriter{}, err
-        }</span>
-
-        // Move to the start of the file to make sure the reading pointer is ready
-        <span class="cov8" title="1">_, err = file.Seek(0, io.SeekStart)
-        if err != nil </span><span class="cov0" title="0">{
-                return SyncFileReadWriter{}, err
-        }</span>
-
-        <span class="cov8" title="1">return SyncFileReadWriter{
-                file: file,
-        }, nil</span>
-}
-
-// [io.Reader]
-func (rw *SyncFileReadWriter) Read(b []byte) (int, error) <span class="cov8" title="1">{
-        rw.mutex.Lock()
-        defer rw.mutex.Unlock()
-
-        return rw.file.Read(b)
-}</span>
-
-// [io.Writer]
-// Moves the file pointer to the end, performs the read, then returns it back to its prior position ready to Read
-func (rw *SyncFileReadWriter) Write(b []byte) (int, error) <span class="cov8" title="1">{
-        rw.mutex.Lock()
-        defer rw.mutex.Unlock()
-
-        // Get current position
-        currentPos, err := rw.file.Seek(0, io.SeekCurrent)
-        if err != nil </span><span class="cov0" title="0">{
-                return 0, err
-        }</span>
-
-        // Move to the end to perform the write
-        <span class="cov8" title="1">_, err = rw.file.Seek(0, io.SeekEnd)
-        if err != nil </span><span class="cov0" title="0">{
-                return 0, err
-        }</span>
-
-        // Return back to previous position after write
-        <span class="cov8" title="1">defer rw.file.Seek(currentPos, io.SeekStart)
-
-        return rw.file.Write(b)</span>
-}
-
-// [io.Closer]
-func (rw *SyncFileReadWriter) Close() error <span class="cov8" title="1">{
-        rw.mutex.Lock()
-        defer rw.mutex.Unlock()
-
-        return rw.file.Close()
-}</span>
-</pre>
-		
-		<pre class="file" id="file8" style="display: none">package main
+		<pre class="file" id="file7" style="display: none">package main
 
 import (
         "flag"
@@ -860,7 +786,7 @@ func printHelp() <span class="cov0" title="0">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file9" style="display: none">package ipc
+		<pre class="file" id="file8" style="display: none">package ipc
 
 import (
         "io"
@@ -914,6 +840,9 @@ func (r *IPCReader) acceptWaitingConnections() <span class="cov8" title="1">{
         }
 }
 
+// Initially calls [IPCReader.acceptWaitingConnections] to accept pending incoming
+// connections before then wrapping all accepted clients in a
+// [queuedreader.QueuedReader] and calling [io.Read].
 func (r *IPCReader) Read(b []byte) (n int, err error) <span class="cov8" title="1">{
         r.acceptWaitingConnections()
 
@@ -931,7 +860,7 @@ func NewIPCReader(ipcChannelName string) (io.ReadCloser, error) <span class="cov
 }
 </pre>
 		
-		<pre class="file" id="file10" style="display: none">package ipc
+		<pre class="file" id="file9" style="display: none">package ipc
 
 import (
         "io"
@@ -944,7 +873,7 @@ func NewIPCWriter(ipcChannelName string) (io.WriteCloser, error) <span class="co
 }</span>
 </pre>
 		
-		<pre class="file" id="file11" style="display: none">package queuedreader
+		<pre class="file" id="file10" style="display: none">package queuedreader
 
 import (
         "errors"
@@ -1031,7 +960,7 @@ func (q QueuedReader[R]) Read(b []byte) (int, error) <span class="cov8" title="1
 }
 </pre>
 		
-		<pre class="file" id="file12" style="display: none">package serial
+		<pre class="file" id="file11" style="display: none">package serial
 
 import (
         "io"
@@ -1074,7 +1003,7 @@ func (p CustomPort) Close() error <span class="cov0" title="0">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file13" style="display: none">package serial
+		<pre class="file" id="file12" style="display: none">package serial
 
 import (
         "fmt"
@@ -1104,7 +1033,7 @@ func CreateReadWriter(portName string, mode goSerial.Mode) (io.ReadWriteCloser, 
 }
 </pre>
 		
-		<pre class="file" id="file14" style="display: none">package serial
+		<pre class="file" id="file13" style="display: none">package serial
 
 import (
         "errors"
@@ -1252,7 +1181,7 @@ func StartSerial(com string, baud uint, parity string, dataLen uint, stopBits bo
 }
 </pre>
 		
-		<pre class="file" id="file15" style="display: none">package socket
+		<pre class="file" id="file14" style="display: none">package socket
 
 import (
         "fmt"
@@ -1298,7 +1227,7 @@ func NewTCPSocketReader(addr string, port uint16) (io.ReadCloser, error) <span c
 }
 </pre>
 		
-		<pre class="file" id="file16" style="display: none">package socket
+		<pre class="file" id="file15" style="display: none">package socket
 
 import (
         "fmt"
@@ -1337,7 +1266,7 @@ func NewTCPSocketWriter(addr string, port uint16) (io.WriteCloser, error) <span 
 }
 </pre>
 		
-		<pre class="file" id="file17" style="display: none">package socket
+		<pre class="file" id="file16" style="display: none">package socket
 
 import (
         "net"
@@ -1430,7 +1359,7 @@ func (r *TCPTimeoutReader) Read(b []byte) (n int, err error) <span class="cov8" 
 }
 </pre>
 		
-		<pre class="file" id="file18" style="display: none">package socket
+		<pre class="file" id="file17" style="display: none">package socket
 
 import (
         "io"
@@ -1462,7 +1391,7 @@ func (r UDPTimeoutReader) Read(b []byte) (n int, err error) <span class="cov8" t
 }
 </pre>
 		
-		<pre class="file" id="file19" style="display: none">package stdio
+		<pre class="file" id="file18" style="display: none">package stdio
 
 import (
         "io"
@@ -1474,7 +1403,7 @@ func CreateStdInReader() (io.ReadCloser, error) <span class="cov8" title="1">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file20" style="display: none">package stdio
+		<pre class="file" id="file19" style="display: none">package stdio
 
 import (
         "io"
@@ -1485,6 +1414,80 @@ import (
 
 func CreateStdOutWriter() (io.WriteCloser, error) <span class="cov8" title="1">{
         return bidetwriter.NewBidetWriter(os.Stdout), nil
+}</span>
+</pre>
+		
+		<pre class="file" id="file20" style="display: none">package sync_file_read_writer
+
+import (
+        "io"
+        "io/fs"
+        "os"
+        "sync"
+)
+
+type SyncFileReadWriter struct {
+        file  *os.File
+        mutex sync.Mutex
+}
+
+// NewSynchronisedFileReadWriter create a new SyncFileReadWriter.
+// Do not pass os.O_APPEND as a flag, it is not required.
+func NewSynchronisedFileReadWriter(filepath string, flags int) (SyncFileReadWriter, error) <span class="cov8" title="1">{
+        file, err := os.OpenFile(filepath, flags, fs.ModeType)
+        if err != nil </span><span class="cov0" title="0">{
+                return SyncFileReadWriter{}, err
+        }</span>
+
+        // Move to the start of the file to make sure the reading pointer is ready
+        <span class="cov8" title="1">_, err = file.Seek(0, io.SeekStart)
+        if err != nil </span><span class="cov0" title="0">{
+                return SyncFileReadWriter{}, err
+        }</span>
+
+        <span class="cov8" title="1">return SyncFileReadWriter{
+                file: file,
+        }, nil</span>
+}
+
+// [io.Reader]
+func (rw *SyncFileReadWriter) Read(b []byte) (int, error) <span class="cov8" title="1">{
+        rw.mutex.Lock()
+        defer rw.mutex.Unlock()
+
+        return rw.file.Read(b)
+}</span>
+
+// [io.Writer]
+// Moves the file pointer to the end, performs the read, then returns it back to its prior position ready to [io.Read]
+func (rw *SyncFileReadWriter) Write(b []byte) (int, error) <span class="cov8" title="1">{
+        rw.mutex.Lock()
+        defer rw.mutex.Unlock()
+
+        // Get current position
+        currentPos, err := rw.file.Seek(0, io.SeekCurrent)
+        if err != nil </span><span class="cov0" title="0">{
+                return 0, err
+        }</span>
+
+        // Move to the end to perform the write
+        <span class="cov8" title="1">_, err = rw.file.Seek(0, io.SeekEnd)
+        if err != nil </span><span class="cov0" title="0">{
+                return 0, err
+        }</span>
+
+        // Return back to previous position after write
+        <span class="cov8" title="1">defer rw.file.Seek(currentPos, io.SeekStart)
+
+        return rw.file.Write(b)</span>
+}
+
+// [io.Closer]
+func (rw *SyncFileReadWriter) Close() error <span class="cov8" title="1">{
+        rw.mutex.Lock()
+        defer rw.mutex.Unlock()
+
+        return rw.file.Close()
 }</span>
 </pre>
 		
